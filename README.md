@@ -1,234 +1,146 @@
-# GTA VI Web Menu
+# GTA VI Web Menu Plus
 
-A mod menu for **GTA VI story mode** on a jailbroken **PS5** that you use from your phone. It runs on the console as a payload and serves a web page: open `http://<PS5 IP>:8744` and you get a trainer-style menu with the [GTA VI Live Mods](https://github.com/0xOthmanGTA/GTA6-Live-Mods) options plus a **vehicle spawner**, a **weapons menu** and **ped models**. No PC stays in the loop.
+A phone-controlled mod menu for **GTA VI story mode** on a jailbroken **PS5**. It runs on the console as one ELF payload and serves a web page on `http://<PS5 IP>:8744` — no PC in the loop. It speaks to **ps5debug-NG** on the console, shows the card list from the [GTA VI Live Mods](https://github.com/0xOthmanGTA/GTA6-Live-Mods) engine, and adds a redesigned multiplayer-free phone UI plus an **XOM-safe 01.003.001** profile.
 
-| Main menu | Vehicle Spawner | Player | Weapons |
-|---|---|---|---|
-| ![Main menu](docs/menu-main.png) | ![Vehicle Spawner](docs/menu-vehicle-spawner.png) | ![Player options](docs/menu-player.png) | ![Weapons](docs/menu-weapons.png) |
+> **This is an enhanced edition of [`firmanjml/gta6-web-menu`](https://github.com/firmanjml/gta6-web-menu). Almost all of the engine, offsets, spawners and definitions come from that project and the people it builds on — see [Credits](#credits--lineage).** What is new here is listed right below.
 
-Screenshots from a phone connected to a PS5 on firmware 10.60.
+---
+
+## Executive summary
+
+- **What it is:** one PS5 ELF payload (`gta6-web-menu.elf`) that serves a web UI on port **8744** and drives GTA VI story mode through **ps5debug-NG** (port 744).
+- **New phone UI (GTA VI native-settings look):** purple/pink "Miami sunset" backdrop with palm silhouettes, `L1 … R1` category tabs, white-pill selected row, pink accent, details panel, status line — plus a one-tap **Leonida Blue** console-menu theme, row icons, section headings (`GENERAL / CATEGORIES / SYSTEM`, `GRAPHICS / WORLD / PERFORMANCE`) and a footer credit strip.
+- **20 languages** (English, 简体中文, 繁體中文, Español, हिन्दी, العربية, Português, Русский, 日本語, Deutsch, Français, 한국어, Italiano, Türkçe, Tiếng Việt, Polski, Bahasa Indonesia, ไทย, Українська, فارسی) with a 🌐 language picker, full RTL layout for العربية / فارسی, and a new `/i18n.js` asset embedded in the payload.
+- **New 01.003.001 (PPSA38500 / PPSA01547 v01.003.001) profile — XOM-safe, data-only:** 5 cards — Disable motion blur, LOD scale, Weather, Frame time target (30/40/60 FPS), **Frame lock (refresh pacing)** — using verified RW `.data/.bss` globals from ViceTuner / Leonida Enhanced Edition. No `.text` writes, no code caves; safe on retail FW 14.42.
+- **Tests green:** fixed the XOM-safe test so one-shot memory entries (Weather options) without `off` bytes are accepted, matching the engine's documented contract. All JS + Linux tests pass in CI.
+- **CI:** GitHub Actions builds the PS5 ELF on every push and the test suite runs on the Linux build.
 
 | | |
 |---|---|
-| Game | GTA VI, PS5 **PPSA38500 v01.002.001** only. Other versions are detected and every option is blocked |
-| Console | Jailbroken PS5 with an ELF loader (port 9021) and **ps5debug** loaded first. Written for [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG) |
+| Game (full profile) | GTA VI PS5 **PPSA38500 / PPSA01547 v01.002.001** |
+| Game (beta data-only profile) | GTA VI PS5 **PPSA38500 / PPSA01547 v01.003.001** (XOM-safe cards only) |
+| Console | Jailbroken PS5 (tested on FW 14.42), ELF loader (9021) or Payload Manager, **ps5debug-NG** loaded |
 | Phone | Any current browser on the same network |
 
-> **Status: v0.4.0.** Faster actions and a restructured engine; **not yet tested on a console.** v0.3.1 was reported
-> working on a PS5 (firmware 10.60, ps5debug-NG 1.3.2): connecting, the vehicle spawner, six stars, wanted level
-> None, ped spawn and weapons. The other options were checked against a simulated console only (see
-> [What was tested](#what-was-tested)). Save first, and go back to v0.3.1 if something that worked there does not.
+---
 
-## Use it
+## Screenshots
 
-1. Start GTA VI and load into story mode.
-2. Send **ps5debug-NG** to the console and wait for its notification.
-3. Send `gta6-web-menu.elf` to the ELF loader (port 9021). A notification shows the address.
-4. Open `http://<PS5 IP>:8744` on your phone. The menu connects to ps5debug by itself; if the game was not running yet, open **Connection** and press **Connect**.
+Rendered previews of the new phone UI (mock menu state, 500×932):
 
-Connecting only reads. Nothing is written to the game until you pick an option.
+| Vice Sunset — World (icons + sections) | Leonida Blue theme — Main | Language picker (20 languages) |
+|---|---|---|
+| ![World menu, sunset theme](docs/screenshots/world-sunset.png) | ![Main menu, blue theme](docs/screenshots/main-blue.png) | ![Language picker](docs/screenshots/language.png) |
 
-The page is one menu panel: tap a row to open a submenu, toggle an option or run it; the footer describes the highlighted row. With a keyboard: Up/Down move, Enter selects, Backspace goes back.
+| Main menu — sunset | World — 日本語 | Main menu — العربية (RTL) |
+|---|---|---|
+| ![Main menu](docs/screenshots/main-sunset.png) | ![Japanese World menu](docs/screenshots/world-ja.png) | ![Arabic RTL main menu](docs/screenshots/main-ar.png) |
 
-Sending the payload again replaces the running copy.
+---
 
-## The menus
+## Install & use
 
-The main menu has six groups, plus **Connection** and **Log**. Changes live in the game's memory and reset when the game restarts, so turn options on again after a restart or after loading a save.
+1. Load **ps5debug-NG** on the console (required by both profiles).
+2. Send **`gta6-web-menu.elf`** (from the [latest release](../../releases/latest)) to your ELF loader on port **9021**, or upload it in **Payload Manager** (`http://<PS5 IP>:8084`) and add it to Auto Load.
+3. Open **`http://<PS5 IP>:8744`** on your phone. The page connects to ps5debug by itself; if the game was not running yet, open **Connection** and press **Connect**.
+4. The page automatically picks the profile for the running game build:
+   - `01.002.001` → the full Live Mods card set (Vehicle spawner, Player, Weapons, World, Money, Connection, Log).
+   - `01.003.001` → the **beta XOM-safe data-only** profile: **World → Graphics** (Disable motion blur, LOD scale), **World** (Weather), **World → Performance** (Frame time target, Frame lock).
 
-### Vehicle
+Connecting only reads. Nothing is written to the game until you pick an option. Changes live in game memory and reset when the game restarts.
 
-| Option | What it does |
-|---|---|
-| **Vehicle Spawner** | Pick one of 254 vehicles (search by name) and press **Spawn**. The vehicle appears in front of you and can be left floating in the air; shoot it and it drops to the ground (see [Known issues](#known-issues)). Use it on foot, unpaused |
-| **Fix vehicle** | Repairs the vehicle you are in |
-| **Vehicle invincible** | On / Off. The vehicle you are in cannot be damaged |
-| **Engine** | On / Off. Turns your vehicle's engine on or off |
+**Controls:** tap a row to open a submenu, toggle an option, or run it; the details panel describes the highlighted row. Keyboard: Up/Down move, Enter selects, Backspace/Esc goes back. Header buttons: **🌐** language picker, **◐ / ☀** theme switch (saved on the phone).
 
-The spawner shows the phase and a timer while the model loads (up to 6 s), then the result:
+**Tips:**
+- `01.003.001` is a *data-only* profile (retail FW 14.42 maps the game's `.text` as execute-only/XOM, so code-cave cheats and native hooks cannot be written safely). The native-hook features stay gated off on that build.
+- On 01.003.001 use **Frame time target** (30 / 40 / 60 FPS) with **Frame lock**: e.g. pick **40 FPS** and **3 refreshes** for 40 fps on a 120 Hz output, or leave Frame lock on **Auto** and let the game recalculate the flip rate after a write.
+- **Weather (XOM-safe)** is a one-shot raw write to `g_force_weather`; the game applies it and resets the slot to `-1`.
 
-| Result | Meaning |
-|---|---|
-| Spawned … in front of you | The vehicle was created and moved 6 m in front of you |
-| Spawned …, but it could not be moved to the ground | The vehicle exists but is still where the game put it, above you. Shoot it to bring it down. The log says why |
-| Spawn call ran, but the game did not report a new vehicle | The call completed; look around you |
-| … did not load within 6 s | Nothing spawned. Try again |
-| This game build has no model for … | The model is not in the game's model table |
-| No player found | Load into story mode first |
-| The game did not run the call | The game is paused or in a menu. Unpause and retry |
-| Game build check failed | The spawner refuses to run |
+---
 
-Only one action runs at a time. A second tap, or a second phone, gets "another action is still running" and nothing is queued.
+## What this edition adds (vs upstream `v0.4.0`)
 
-### Player
+### 1. Phone UI redesign — GTA VI native-settings look
+- `web/style.css` — full rewrite: purple/pink Miami sunset backdrop with glowing sun, layered palm silhouettes and hill (inline SVG in `web/index.html`), translucent glass panel, `L1/R1` tab strip with white active pill, white selected row with pink left accent, `ON/OFF` chips, pink-accent **Details** panel, gradient spawn button, RTL rules, and a second **Leonida Blue** theme (`html[data-theme="blue"]`).
+- `web/index.html` — decorative SVG scene, category tab bar (`#tabs` / `#tab-track`), theme + language buttons, brand footer strip, details kicker.
+- `web/app.js` — tab strip logic (jump to a category, stay highlighted inside cards/spawners), row icons (`ICONS` / `iconFor`), section headings in lists (`SECTION_OF`), theme toggle (localStorage), language picker + `t()` / `tf()` / `tval()` / `ttitle()` translation helpers, RTL direction switching.
+- `web/sw.js` — service worker shell list and cache bumped (`vi-web-menu-v5`).
 
-| Option | What it does |
-|---|---|
-| **Health → Full health** | Restores full health |
-| **Stamina → Fill** | Refills stamina once |
-| **Invincible + stamina** | On / Off. You cannot die and stamina never runs out |
-| **Enemies hold fire** | On / Off. Enemies aim at you but do not shoot (helicopters still do) |
-| **Wanted level** | Sets your stars. **None** clears the wanted level and the game's search and recognition records, so the stars disappear and being seen again does not bring the pursuit back. **1 to 5** set that many stars. **★★★★★★** sets six stars. New offences still raise your level as normal |
-| **Ped Models** | Lists 610 models, people and animals (search by name, model or group). **Spawn & become** creates the ped in front of you and switches you to it |
-| **Become a nearby ped** | Switches you to the nearest person within 30 m. Peds that cannot be switched to are skipped |
-| **Return to original character** | Goes back to the character you were before your first switch, as long as that ped still exists |
+### 2. 20-language UI (`web/i18n.js`, served at `/i18n.js`)
+- One compact data file: `LANGS` (code + native name) and `L` (one array per language, same order as the English key list `K`; 122 strings). Missing entries fall back to English.
+- Translate the whole UI chrome (menus, tabs, sections, chips, buttons, statuses, errors/results with `{n}` / `{s}` placeholders) and the 01.003.001 card names & options (motion blur, LOD, weather types, FPS targets, frame-lock refreshes).
+- **RTL** for `ar`, `fa` (`dir="rtl"` set by `applyLang()`).
+- Embedded as a new asset: `src/assets.S` (`i18n_js`) + `src/app.c` route `/i18n.js` — no new dependencies.
+- **Add a language:** append `{ code, name }` to `LANGS` and one 122-entry array to `L` in `web/i18n.js`. The validator used while adding them checks every array length and placeholder against `K`.
 
-Notes:
-- **Invincible + stamina** and **Enemies hold fire**: turn them on again after loading a save.
-- **Six stars** raises the game's active star limit. A mission or a restart can lower it again.
-- **Ped Models, Become a nearby ped, Return**: save first, be on foot and unpaused. If the result is "not confirmed", a ped that was queued late may still appear, so check the log before trying again. Some animals and unusual characters cannot be switched to; you stay as you were.
+### 3. 01.003.001 XOM-safe profile (`defs/gta6_ppsa38500_0103.json`)
+- Multi-profile support, ASLR base lookup (`CMD_PROC_MAPS`), RELRO vtable verification and an XOM write gate — groundwork from the earlier 01.003.001 commits.
+- **Cards** (all pure RW `.data/.bss` writes, read-back verified, inside `A34C000..E6E1DA8`):
+  - **Disable motion blur** — `C546A5C` (`g_motion_blur`)
+  - **LOD scale** — `D6B2348` (`g_lod_scale`, float: 0.75× / 1.0× / 1.5× / 2.0×)
+  - **Weather (XOM-safe)** — `D6B2770` (`g_force_weather`, one-shot raw write)
+  - **Frame time target (Experimental)** — `AB01FDC`, `AB01FE0`, `E2DA8A0` (30 / 40 / 60 FPS)
+  - **Frame lock (refresh pacing)** — `E6D8228` (`g_requested_framelock`: Auto `FF`, 1–4 refreshes) — *new in this edition*
+- Sources for the offsets: **HSgod/ViceTuner** `src/core/build_profile.c` (Profile 1, verified against the decrypted 01.003.001 eboot) and **lowbit/leonida-enhanced-edition** data headers (`FRAMELOCK`, `FRAME_US`, weather globals).
 
-### Weapons
+### 4. Test fix — full suite green
+- `test/profiles.test.js`: the XOM-safe test required `off` bytes on every memory entry; one-shot entries (`oneshot: true`, raw writes the game consumes itself) legitimately have nothing to undo (`mods.h` / `mods.c`). The test now mirrors that contract. All 62+ tests pass in CI (Linux build + simulated console).
 
-| Option | What it does |
-|---|---|
-| **Give weapon** | Pick one of 99 named weapons (search by name, item name or group) and the menu asks the game's inventory to add it |
+### 5. CI PS5 ELF build
+- `.github/workflows/ci.yml` builds `dist/gta6-web-menu.elf` on `ubuntu-latest` using `ps5-payload-sdk` master (includes FW 14.42 support) and uploads it as an artifact on every push.
 
-- **43 of the 99** can be given. The other 56 answer **No standalone grant available** and nothing is changed.
-- **Request accepted** means the inventory took the request. Check the weapon wheel; it does not say anything about ammunition or what is equipped.
-- If it says **Inventory not ready**, wait a moment and try again.
+---
 
-### World
+## Full 01.002.001 card documentation
 
-| Option | What it does |
-|---|---|
-| **Clock speed** | How fast in-game time passes: 1 game minute = 1 real minute, Slow (x0.5), Normal, Fast (x2), Very fast (x10) |
-| **Freeze time** | Freezes the clock at the current time |
-| **Set time** | Sets the clock to a time you type (like 08:30), or Morning 08:00, Noon 12:00, Evening 19:00, Midnight 00:00 |
-| **Weather** | Changes the weather at once: Sunny, Clouds, Overcast, Overcast dark, Misty, Fog, Drizzle, Shower, Rain, Thunder, Thunderstorm, Hurricane, Sandstorm |
+The 01.002.001 profile (Vehicle spawner, Player, Weapons, World, Money, native hooks, known issues, console test procedure) is unchanged from upstream — see the original README for every option's detail:
+**https://github.com/firmanjml/gta6-web-menu#readme**
 
-### Money
+---
 
-| Option | What it does |
-|---|---|
-| **Cash (wallet)** | Sets your cash to the amount you type (max 20,000) |
-| **Home stash** | Sets the money in your home stash (max 20,000) |
-| **Cash Update Hud (Experimental)** | Tries to refresh the on-screen balance after you set cash or stash. It does not work yet (see [Known issues](#known-issues)). Set the amount first, then run it unpaused and check the balance in the game. **Run** is the full refresh; **Event only** is the lighter variant that only sends the update event |
-
-Cash and stash use a debugger breakpoint the first time. ps5debug then connects back to the menu on port 755, on the console itself.
-
-### Connection and Log
-
-**Connection** shows whether ps5debug and the game are reachable, the game version and the payload version, and has the **Connect** button. **Log** shows what the menu did and why an option failed. Attach it when you report a problem.
-
-## Known issues
-
-- **Spawned vehicles can float in the air.** Shoot the vehicle and it lands on the ground.
-- **Cash Update Hud does not refresh the on-screen balance yet.** Cash and Home stash are written correctly, but the cash shown in the game can stay out of date. The option is experimental.
-- **Weapons:** only 43 of the 99 weapons can be given. The other 56 answer **No standalone grant available** (see [Weapons](#weapons)).
-
-## Notes
-
-- **Story mode only.** Use at your own risk and save often. Changes live in the game's memory and reset when the game restarts.
-- Live Mods v1.1 has no automatic online check, only the game-build check and this notice; that is unchanged here. Basic Menu's PSN-reachability lock runs inside the game process and could not be reproduced over ps5debug. Do not use this online.
-- **Anyone on your network can open the page**, just as anyone on your network can already reach ps5debug. Do not forward the port to the internet.
-- **"Add to Home Screen" gives you an icon, not a full install.** The page is plain HTTP on a LAN address, so browsers will not run its service worker or offer "Install app". Run the Linux build behind HTTPS (for example `tailscale serve 8744`) if you want a real installable PWA.
-- A browser cannot talk to ps5debug directly (it speaks raw TCP), which is why the payload exists. Hosting the page on Vercel or similar cannot work for the same reason.
-
-## How it works
-
-The payload runs on the console and talks to the game through ps5debug. It reads the game's memory to check the game version, then writes a few small pieces of code into empty space after the game's own code. Each is only written if that space is empty, and is checked after writing. Options run as one short call on the game's script thread, through the game's own functions. Nothing is written to the game until you pick an option.
-
-An option takes effect on the game's next frame. The page gets the result in the answer to the tap itself, so there is no polling delay, and the checks of the game's code, the hooks and the stubs are done once per connection instead of before every action. An option made of several calls (Full health is three) still takes one frame per call.
-
-## Run it on a PC instead
-
-The same program builds for Linux and relays from a PC, Raspberry Pi or NAS:
+## Build, test, contribute
 
 ```sh
-make linux
-./dist/gta6-web-menu 192.168.1.20        # the PS5's IP; page on http://<this machine>:8744
+# Linux build + full test suite (simulated console)
+make test
+
+# PS5 ELF payload (needs ps5-payload-sdk)
+make ps5 PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk
 ```
 
-Cash and stash need the console to reach this machine on TCP 755.
+Repository layout:
 
-## Build
-
-```sh
-# PS5 payload: needs clang, lld and the ps5-payload-sdk (github.com/ps5-payload-dev/sdk, release zip)
-make ps5 PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk       # -> dist/gta6-web-menu.elf
-make send PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk PS5_HOST=192.168.1.20
-
-make linux                                           # -> dist/gta6-web-menu
-make test                                            # needs Node.js 20+
+```text
+web/        phone UI: index.html, style.css, app.js, i18n.js, sw.js, manifest, icons
+defs/       01.002.001 profile + spawner/ped/weapon catalogs, 01.003.001 beta profile
+src/        payload: HTTP server, mods engine, ps5debug RPC, native hooks, stubs
+test/       Node tests against the Linux build + simulated console
+tools/      stub builder, helpers
+docs/       screenshots
+.github/    CI: PS5 ELF build + test workflow
 ```
 
-JavaScript is formatted with Prettier (`.prettierrc`). The stubs in `src/stubs/` are committed as machine code; `tools/stub/build.sh` rebuilds them and is only needed after changing a stub source.
+Please run `make test` before opening a PR. Translations: add the language to `web/i18n.js` and check all arrays have 122 entries with the same `{n}` / `{s}` placeholders.
 
-| Path | Contents |
-|---|---|
-| `src/main.c` | Entry point (PS5 payload and Linux) |
-| `src/http.c` | HTTP server and API |
-| `src/app.c` | Session state, one-job-at-a-time worker, JSON for the page |
-| `src/mods.c` | Mod engine: definition loader, memory-patch cards, state refresh, apply (started as Live Mods v1.1) |
-| `src/nativecall.c` | Running code in the game: the two hooks, the command mailbox, the code stubs and their registry, the step runner |
-| `src/game.c`, `src/game.h` | What the features share about the game's memory: entities, the player, the clock |
-| `src/vehicle.c` | Vehicle spawner and model loading |
-| `src/ped.c` | Ped models, become a nearby ped, return to original |
-| `src/wanted.c` | Wanted level None and six stars |
-| `src/weapon.c` | Give weapon |
-| `src/money.c` | Cash, home stash and the cash HUD redraw |
-| `src/stamina.c` | Unlimited stamina |
-| `src/mods.h`, `src/engine.h` | The engine's public interface, and what its files share with each other |
-| `src/ps5rpc.c` | ps5debug client from Live Mods, ported to BSD sockets |
-| `src/json.c` | JSON parser from Live Mods |
-| `defs/gta6_ppsa38500_0100.json` | The game build, the hook addresses and every card except the three with long lists below |
-| `defs/vehicle_spawner.json` | Spawner card: offsets from Basic Menu, the 254 models |
-| `defs/ped_spawner.json` | Ped model card: 610 model names from the native DB, created through the game's internal creation queue |
-| `defs/weapons.json` | Weapons card: 99 named weapons, 43 with a verified grant |
-| `web/` | The page (embedded in the executable) |
-| `src/ped.h`, `src/wanted.h`, `src/weapon.h` | Addresses and result codes of the stubs, shared by the program and the stub sources |
-| `src/stubs/` | The stubs as machine code, one generated header each |
-| `tools/stub/` | Sources of the code stubs (batch, cash, cash bindings, ped switch, ped create, wanted clear, wanted six, weapon give) and `build.sh`, which compiles them into `src/stubs/` |
-| `test/` | Simulated console (`mock_ps5.js`), end-to-end tests by feature and of the page script (`*.test.js`, sharing `rig.js`), native stub tests (`*_test.c`) |
+---
 
-## What was tested
+## Credits & lineage
 
-`make test` runs 63 checks, all against a **simulated** console (`test/mock_ps5.js`: a ps5debug server in front of a model of the game's memory, the pad-read hook and the game functions the menu calls). They show the menu does what it is meant to do; they cannot show that the real game reacts the same way.
+**Most of this project is other people's work.** Please credit them and support the originals:
 
-- Both stubs' exact bytes are executed natively on x86-64 (same calling convention as the PS5): all arguments arrive, the stack is aligned, results are stored and chained, the lock is taken and released.
-- Placement: the vehicle ends up 6 m in front of the player with the lock held during the move; a missing pool, a missing handle or a paused game leave it alone and say so.
-- Spawn: request, wait, spawn, release, in that order.
-- Timeout, unknown model, paused game, pause in the middle of a load, menu program killed mid-spawn: nothing is spawned by mistake and no model request is left behind.
-- Duplicate requests are refused; the page keeps answering during a slow load.
-- Wrong game build, cheat-table mismatch, no player, stub area already in use: refused with nothing written.
-- Live Mods cards of each type still work through the ported engine.
-- Wanted level: 6 stars raises the ceiling only when the thresholds and the player check out, and fails cleanly on a missing player, a changed player, a paused game or an occupied code area. None checks that stars, points and recognition records are all empty before it reports success.
-- Weapons: the 43 verified weapons resolve to the right grant; the others, bundles and changed targets are refused before any write; the inventory is checked as ready and registered to the player.
-- Ped models: the created ped, not the nearest one, is the switch target; a failed create, an incompatible ped, a recycled original and a creation timeout all leave you as you were; the model request is always released.
-- All 254 vehicle and 610 ped model hashes recompute from their names.
-- The page script itself, in a stand-in for the browser: the menu draws, rows open submenus, a press reaches the game and its result is shown. How the page looks is not tested.
-- Speed: a press is answered with the finished state in the same request; a long job reports the moment it changes; a repeated action writes only the call itself, and after a failed call or a reconnect the hooks and stubs are checked again.
+- **[firmanjml/gta6-web-menu](https://github.com/firmanjml/gta6-web-menu)** — the upstream project this edition is based on: the PS5 payload, HTTP server, phone page foundation, multi-profile engine, the 01.003.001 scaffolding and all 01.002.001 cards. This edition would not exist without it.
+- **0x6162** — [GTA VI Live Mods](https://github.com/0xOthmanGTA/GTA6-Live-Mods) ([@0x6162](https://x.com/0x6162), [0xOthmanGTA](https://github.com/0xOthmanGTA)): the mod engine, ps5debug client, JSON parser and base card definitions.
+- **XeMo** — [basic-menu-src](https://github.com/insertwhatever/basic-menu-src) / [OnlyMoisties/basic-menu-src](https://github.com/OnlyMoisties/basic-menu-src) and the [GTA VI native DB](https://github.com/OnlyMoisties/gta6-native-db): vehicle spawner sequence/offsets/model list, ped names, native info.
+- **ZiZc3** — [VI-Patch](https://github.com/ZiZc3/VI-Patch): the script-thread hook approach Live Mods follows.
+- **HSgod** — [ViceTuner](https://github.com/HSgod/ViceTuner): public 01.003.001 layout ranges and verified RW data globals (`g_requested_framelock`, `g_target_frametime_us`, `g_min_frame_sec`, `g_target_frame_sec`, weather globals, motion blur / LOD).
+- **lowbit** — [leonida-enhanced-edition](https://github.com/lowbit/leonida-enhanced-edition): open-source 01.003.001 data headers documenting `FRAMELOCK`, `FRAME_US`, weather and the 01.003.001 clock/weather globals used to cross-check the 01.003.001 card offsets.
+- **John Törnblom and contributors** — [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk), used to build the payload.
+- **The ps4debug / ps5debug / ps5debug-NG authors** — debugger payload and protocol documentation (ps5debug-NG is a separate payload and is not included here).
 
-Not tested by me: anything on a real PS5. Reported from one console (firmware 10.60): the payload, the page, connecting, the hook and call stub, the script-thread hook, model loading, the vehicle spawn, 6 stars, wanted None, ped spawn and weapon grants work. Still unreported: the cash/stash breakpoint on the console and most other options.
-
-## Console test procedure
-
-Save your game first. Keep a way to send payloads ready. Do each step only if the one before passed.
-
-1. **Payload starts.** Game in story mode, ps5debug-NG loaded, send the ELF. Expect a notification with the address. Open the page. *Fail: no notification, or the page does not load.*
-2. **Connect is read-only.** The header should say "Connected · game running · FW 10.xx" with no version warning. *Fail: "unsupported game version" (wrong build: stop here) or "ps5debug is running but the game is not".*
-3. **A known-good card.** Press Health → Full health. This is plain Live Mods behaviour and proves the hook and mailbox work on your firmware. *Fail: game freezes or crashes. Stop; the spawner uses the same path.*
-4. **First spawn.** On foot, in an open area, pick **Sanchez** and press Spawn. Expect "Spawned … next to you" within a few seconds and a bike near you.
-5. **Repeat and release.** Spawn two more different vehicles. Each should load and appear; the earlier ones stay.
-6. **Timeout path.** Open the pause menu, press Spawn. Expect "The game did not run the call". Unpause, spawn again: it should work.
-7. **Double tap.** Tap Spawn twice quickly. Expect one vehicle.
-
-If step 4 crashes the game, the cause is most likely the call stub's location or the scratch memory on real hardware. Please open an issue with the log from the page.
-
-## Credits
-
-This project is built on other people's work:
-
-- **0x6162**: [GTA VI Live Mods](https://github.com/0xOthmanGTA/GTA6-Live-Mods) (X [@0x6162](https://x.com/0x6162) · GitHub [0xOthmanGTA](https://github.com/0xOthmanGTA)). The mod engine, the ps5debug client, the JSON parser and the card definitions other than the spawner, ped and weapons files, the wanted None and six-star options and the two ped switch cards come from Live Mods v1.1.
-- **XeMo**: [basic-menu-src](https://github.com/insertwhatever/basic-menu-src) and its later version at [OnlyMoisties/basic-menu-src](https://github.com/OnlyMoisties/basic-menu-src). The spawner's model-loading sequence, its function and data offsets and the vehicle model list come from Basic Menu; the way a spawned vehicle is found and moved (vehicle pool, script lock, set-matrix, physics sync) comes from Basic Menu v1.1. Vehicle display names, ped model names and native information come from XeMo's [GTA VI native DB](https://github.com/OnlyMoisties/gta6-native-db).
-- **ZiZc3**: [VI-Patch](https://github.com/ZiZc3/VI-Patch), whose approach of running code inside script native handlers Live Mods' script-thread hook follows.
-- **The wanted level fixes (6 stars, None), the weapon grants and the ped spawn** are original work, based on the author's own analysis of the game's eboot. They use no code from the projects above. The 610 ped model names come from the native DB.
-- The **ps4debug / ps5debug / ps5debug-NG** authors, for the debugger payload and its protocol documentation. ps5debug-NG is a separate payload and is not included here.
-- **John Törnblom** and contributors: ps5-payload-sdk, used to build the payload.
+**Added in this edition (GTA VI Web Menu Plus):** the GTA VI-style phone UI redesign, Leonida-blue theme, row icons and section headings, the 20-language i18n layer with RTL support and the `/i18n.js` asset, the 01.003.001 Frame lock card, the one-shot test fix, the CI PS5 ELF build, screenshots and this README.
 
 ## License
 
-Same terms as the projects it builds on: give credit, keep it open source in a public repository, and do not sell it. See [LICENSE](LICENSE).
+Same terms as upstream and the projects it builds on: **give credit, keep it open source in a public repository, do not sell it.** See [LICENSE](LICENSE).
 
 This is an unofficial fan project, not affiliated with or endorsed by Rockstar Games, Take-Two Interactive or Sony Interactive Entertainment. It contains no game code or assets. For use with a copy of the game you own, in offline story mode only.
