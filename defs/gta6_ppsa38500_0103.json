@@ -9,7 +9,8 @@
   "PPSA01547"
  ],
  "credits": [
-  "HSgod (github.com/HSgod/ViceTuner)"
+  "HSgod (github.com/HSgod/ViceTuner)",
+  "lowbit (github.com/lowbit/leonida-enhanced-edition)"
  ],
  "base": "400000",
  "layout": {
@@ -264,7 +265,67 @@
      ]
     }
    ]
+  },
+  {
+   "id": "gta6_0103_frame_lock",
+   "name": "Frame lock (refresh pacing)",
+   "type": "list",
+   "category": "World",
+   "description": "Writes g_requested_framelock (0xE6D8228, u8) from ViceTuner build_profile.c Profile 1 (g_requested_framelock_rva = 0x0E6D8228) and Leonida Enhanced Edition FRAMELOCK. 0xFF = auto: the game recalculates the flip rate from the frame time after the write; 1-4 = refreshes (vblanks) each frame is shown for. Pure RW data write, read-back verified, XOM-safe.",
+   "hint_en": "Vblank pacing for the frame limiter. Auto lets the game recalculate after a write; 3 refreshes pairs with the 40 FPS frame-time target on a 120 Hz output.",
+   "options": [
+    {
+     "name": "Auto (default)",
+     "memory": [
+      {
+       "offset": "E6D8228",
+       "on": "FF",
+       "off": "FF"
+      }
+     ]
+    },
+    {
+     "name": "1 refresh",
+     "memory": [
+      {
+       "offset": "E6D8228",
+       "on": "01",
+       "off": "FF"
+      }
+     ]
+    },
+    {
+     "name": "2 refreshes",
+     "memory": [
+      {
+       "offset": "E6D8228",
+       "on": "02",
+       "off": "FF"
+      }
+     ]
+    },
+    {
+     "name": "3 refreshes",
+     "memory": [
+      {
+       "offset": "E6D8228",
+       "on": "03",
+       "off": "FF"
+      }
+     ]
+    },
+    {
+     "name": "4 refreshes",
+     "memory": [
+      {
+       "offset": "E6D8228",
+       "on": "04",
+       "off": "FF"
+      }
+     ]
+    }
+   ]
   }
  ],
- "_notes": "Beta 01.003.001 profile (XOM-safe): verify[] uses immutable .rodata fingerprints readable on retail PS5 FW 14.42 (where .text is execute-only and eboot.bin uses ASLR). Only read-back-verified RW data/BSS toggles are enabled. Code-cave .text cheats (e.g. HEN-Cheats-Collection) and native-hook features remain gated off because retail XOM prevents reading back .text bytes."
+ "_notes": "Beta 01.003.001 profile (XOM-safe): verify[] uses immutable .rodata fingerprints readable on retail PS5 FW 14.42 (where .text is execute-only and eboot.bin uses ASLR). Only read-back-verified RW data/BSS toggles are enabled. Code-cave .text cheats (e.g. HEN-Cheats-Collection, VI-Patch/Leonida code patches, HQ Cash Control hooks) and native-hook features remain gated off because retail XOM prevents reading back .text bytes. Every offset here comes from public open-source 01.003.001 research (ViceTuner build_profile.c Profile 1, lowbit/leonida-enhanced-edition data headers)."
 }

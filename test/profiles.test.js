@@ -136,8 +136,15 @@ test('01.003.001 verify[] and mods stay outside execute-only .text (XOM-safe)', 
       for (const e of set) {
         assert.match(e.offset, /^[0-9A-F]+$/);
         assert.match(e.on, /^([0-9A-F]{2})+$/);
-        assert.match(e.off, /^([0-9A-F]{2})+$/);
-        assert.equal(e.on.length, e.off.length);
+        // A one-shot entry (mods.h: oneshot = 1) is a raw write the game consumes itself; it has nothing to undo,
+        // so the engine accepts it without "off" bytes (mods.c parse_mem: off is optional).
+        if (e.oneshot !== true) {
+          assert.match(e.off, /^([0-9A-F]{2})+$/);
+          assert.equal(e.on.length, e.off.length);
+        } else if (e.off !== undefined) {
+          assert.match(e.off, /^([0-9A-F]{2})+$/);
+          assert.equal(e.on.length, e.off.length);
+        }
         const addr = hex(e.offset);
         const len = BigInt(e.on.length / 2);
         assert.ok(
